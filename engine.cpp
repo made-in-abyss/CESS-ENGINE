@@ -64,6 +64,7 @@ public:
     }
     board replicate(){
         board other;
+        other.turn = turn;
         for (int i = 1;i<=8;i++){
             for(int j = 1;j<=8;j++)other[i][j] = s[i][j];
         }
@@ -159,7 +160,6 @@ public:
 
                 if (type == 6){
                     if (test_move({i,j,i+side,j},side)==true and s[i+side][j]==0 )pass.push_back({i,j,i+side,j});
-                    if (test_move({i,j,i+side*2,j},side)==true and s[i+side*2][j]==0 )pass.push_back({i,j,i+side*2,j});
                     for (int dc : {-1, 1}) {
                         if (test_move({i,j,i+side,j+dc},side)==true and s[i+side][j+dc]*side<0) pass.push_back({i,j,i+side,j+dc});
                     }
@@ -195,27 +195,33 @@ public:
         if (mvs.size()==0 and check==false)return true;
         return false;
     }
-    pair<valid_move,float> get_best_move(board cur, int depth, int side){
+    pair<valid_move,float> get_best_move(board& cur, int depth, int side,float alpha = -999.0f, float beta = 999.0f){
         if (depth==0) return {{-1,-1,-1,-1},cur.rating()};
         valid_move choice = {-1,-1,-1,-1};
         float best_rating = -999.0f*cur.turn;
         vector<valid_move>mvs = cur.get_all_moves(cur.turn);
+        if (mvs.empty()){
+            return {{-1, -1, -1, -1}, cur.is_check(cur.turn) ? (-999.0f * cur.turn) : 0.0f};
+        }
+
         for (valid_move&m:mvs){
-            if (cur.test_move(m,cur.turn)==true){
-                board b = cur.assume_move(m);
-                pair<valid_move,float> ret = cur.get_best_move(b,depth-1,cur.turn*-1);
-                if (cur.turn==-1){
-                    if (best_rating>ret.second){
-                        best_rating = ret.second;
-                        choice = m;
-                    }
+            board b = cur.assume_move(m);
+            pair<valid_move,float> ret = cur.get_best_move(b,depth-1,cur.turn*-1,alpha,beta);
+            if (cur.turn==-1){
+                if (best_rating>ret.second){
+                    best_rating = ret.second;
+                    choice = m;
                 }
-                else{
-                    if (best_rating<ret.second){
-                        best_rating = ret.second;
-                        choice = m;
-                    }
+                beta = min(beta, best_rating);
+                if (alpha >= beta) break;
+            }
+            else{
+                if (best_rating<ret.second){
+                    best_rating = ret.second;
+                    choice = m;
                 }
+                alpha = max(alpha, best_rating);
+                if (alpha >= beta) break;
             }
         }
         return {choice,best_rating};
@@ -225,6 +231,17 @@ public:
 int main()
 {
     ///ALL APIs ARE CALLABLE
+//  board b;
+//    while(true){
+//        cout<<b.rating()<<" ";
+//        ((b.get_best_move(b,4,b.turn)).first).output();
+//        int i,j,u,v;
+//        cin>>i>>j>>u>>v;
+//        b = b.assume_move({i,j,u,v});
+//        if (b.is_checkmate(b.turn)==true)return 0;
+//    }
+
+
     //initialize the board
     board b;
     //get the best move (depth >5 = explode)
@@ -236,5 +253,4 @@ int main()
     float rating = b.rating();
     //get all moves
     vector<valid_move> mvs = b.get_all_moves(b.turn);
-
 }
