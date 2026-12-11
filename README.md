@@ -24,6 +24,7 @@ I was very surprised to see this thing plays a normal opening, maybe I am a geni
 
 ### 3. Usage guide
 - Check `main.cpp` for usage guide.
+- This is already built for Lichess's UCI bot integration, go to a further extent to implement your own bot.
 
 ---
 
