@@ -143,10 +143,12 @@ public:
                 int type = abs(s[i][j]);
                 if (s[i][j]>0){
                     if (type == 1)white_rating+=type_val[type]*(1.0f-weight[i][j]);
+                    else if (type == 6) white_rating+=type_val[type]*(1.0f+i/20 + weight[i][j]);
                     else white_rating+=type_val[type]*(1.0f+weight[i][j]);
                 }
                 else if (s[i][j]<0){
                     if (type == 1)black_rating+=type_val[type]*(1.0f-weight[i][j]);
+                    else if (type == 6) black_rating+=type_val[type]*(1.0f+(8-i+1)/20 + weight[i][j]);
                     else black_rating+=type_val[type]*(1.0f+weight[i][j]);
                 }
             }
@@ -198,6 +200,37 @@ public:
         if (in_bounds(pass.u,pass.v) == false) return false;
         board a = assume_move(pass);
         return !a.is_check(side);
+    }
+    float qs(board& cur, float alpha, float beta, int qdepth = 0) {
+        float stand_pat = cur.rating();
+        if (qdepth >= 6) return stand_pat;
+
+        if (cur.turn == 1) {
+            if (stand_pat >= beta)return beta;
+            alpha = max(alpha,stand_pat);
+        }
+        else{
+            if (stand_pat <= alpha)return alpha;
+            beta = min(beta,stand_pat);
+        }
+        vector<valid_move> mvs = cur.get_all_moves(cur.turn);
+        if (cur.turn == 1)sort(mvs.begin(), mvs.end(), comp_white);
+        else sort(mvs.begin(), mvs.end(), comp_black);
+
+        for (valid_move& m : mvs) {
+            if (cur[m.u][m.v] == 0)continue;
+            board b = cur.assume_move(m);
+            float score = qs(b, alpha, beta, qdepth + 1);
+            if (cur.turn == 1) {
+                alpha = max(alpha, score);
+                if (alpha >= beta)return beta;
+            }
+            else{
+                beta = min(beta, score);
+                if (alpha >= beta)return alpha;
+            }
+        }
+        return (cur.turn == 1) ? alpha:beta;
     }
 
     vector<vector<bool>> get_all_attacking_squares(int side){
@@ -302,11 +335,11 @@ public:
         return false;
     }
     pair<valid_move,float> get_best_move(board& cur, int depth, int side,float alpha = -1e6f, float beta = 1e6f){
-        if (depth==0) return {{-1,-1,-1,-1},cur.rating()};
+        if (depth==0) return {{-1,-1,-1,-1},qs(cur,alpha,beta)};
         float best_rating = -1e6f*cur.turn;
         vector<valid_move>mvs = cur.get_all_moves(cur.turn);
         if (mvs.empty()){
-            return {{-1, -1, -1, -1}, cur.is_check(cur.turn) ? (-999.0f * cur.turn) : 0.0f};
+            return {{-1, -1, -1, -1}, cur.is_check(cur.turn) ? ((-999.0f-depth) * cur.turn):0.0f};
         }
         valid_move choice = mvs[0];
         if (cur.turn==1) sort(mvs.begin(),mvs.end(),comp_white);
