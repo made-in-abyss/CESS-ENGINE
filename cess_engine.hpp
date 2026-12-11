@@ -71,6 +71,8 @@ private:
 public:
     int s[9][9];
     int turn = 1;
+    bool castle[2][2] = {{true, true}, {true, true}};//castle stuff
+    int ep_i = -1, ep_j = -1;//enpassant
     int* operator[](int i) {return s[i];}
     const int* operator[](int i) const {return s[i];}
     board(){
@@ -93,12 +95,42 @@ public:
     board replicate(){
         return *this;
     }
-
     board assume_move(valid_move make){
         board future = replicate();
         int v = future[make.i][make.j];
+        int type = abs(v);
+        int side = (v > 0) ? 1:-1;
+        int idx = (side == 1) ? 1:0;
+        if (type == 6 and make.j != make.v and future[make.u][make.v] == 0) {
+            future[make.i][make.v] = 0;
+        }
+        if (type == 1 and abs(make.v - make.j) == 2) {
+            int r_from = (make.v>make.j) ?8:1;
+            int r_to   = (make.v>make.j) ?6:4;
+            future[make.i][r_to] = future[make.i][r_from];
+            future[make.i][r_from] = 0;
+        }
         future[make.u][make.v] = v;
         future[make.i][make.j] = 0;
+        if (type == 6 and abs(make.u - make.i) == 2) {
+            future.ep_i = (make.i + make.u)/2;
+            future.ep_j = make.j;
+        } else {
+            future.ep_i = -1;
+            future.ep_j = -1;
+        }
+        if (type == 1) {
+            future.castle[idx][0] = false;
+            future.castle[idx][1] = false;
+        }
+        if (make.i == 1 and make.j == 1) future.castle[1][0] = false;
+        if (make.i == 1 and make.j == 8) future.castle[1][1] = false;
+        if (make.i == 8 and make.j == 1) future.castle[0][0] = false;
+        if (make.i == 8 and make.j == 8) future.castle[0][1] = false;
+        if (make.u == 1 and make.v == 1) future.castle[1][0] = false;
+        if (make.u == 1 and make.v == 8) future.castle[1][1] = false;
+        if (make.u == 8 and make.v == 1) future.castle[0][0] = false;
+        if (make.u == 8 and make.v == 8) future.castle[0][1] = false;
         future.turn*=-1;
         return future;
     }
@@ -206,9 +238,13 @@ public:
                         pass.push_back({i,j,i+side,j,n_board.rating()});
                     }
                     for (int dc : {-1, 1}) {
-                        if (test_move({i,j,i+side,j+dc},side)==true and s[i+side][j+dc]*side<0){
-                            board n_board = assume_move({i,j,i+side,j+dc});
-                            pass.push_back({i,j,i+side,j+dc,n_board.rating()});
+                        if (in_bounds(i + side, j + dc)) {
+                            bool normal_cap = (s[i + side][j + dc] * side < 0);
+                            bool ep_cap = (i + side == ep_i and j + dc == ep_j);
+                            if ((normal_cap || ep_cap) and test_move({i, j, i + side, j + dc}, side)) {
+                                board n_board = assume_move({i, j, i + side, j + dc});
+                                pass.push_back({i, j, i + side, j + dc, n_board.rating()});
+                            }
                         }
                     }
                     if ( (side == 1 and i==2 and s[i+side][j] ==0 and s[i+side*2][j]==0) or
@@ -232,6 +268,21 @@ public:
                             if (s[r][c] != 0 or is_slide[type] == false) break;
                         }
                     }
+                    //castling
+                    int home = (side == 1) ? 1 : 8;
+                    int idx = (side == 1) ? 1 : 0;
+                    if (type == 1 and i == home and j == 5 and !is_check(side)) {
+                        if (castle[idx][1] and s[home][6] == 0 and s[home][7] == 0 and s[home][8] == 3 * side and
+                            test_move({home, 5, home, 6}, side) and test_move({home, 5, home, 7}, side)) {
+                            board n_board = assume_move({home, 5, home, 7});
+                            pass.push_back({home, 5, home, 7, n_board.rating()});
+                        }
+                        if (castle[idx][0] and s[home][4] == 0 and s[home][3] == 0 and s[home][2] == 0 and s[home][1] == 3 * side and
+                            test_move({home, 5, home, 4}, side) and test_move({home, 5, home, 3}, side)) {
+                            board n_board = assume_move({home, 5, home, 3});
+                            pass.push_back({home, 5, home, 3, n_board.rating()});
+                        }
+                    }
                 }
             }
         }
@@ -250,16 +301,16 @@ public:
         if (mvs.size()==0 and check==false)return true;
         return false;
     }
-    pair<valid_move,float> get_best_move(board& cur, int depth, int side,float alpha = -999.0f, float beta = 999.0f){
+    pair<valid_move,float> get_best_move(board& cur, int depth, int side,float alpha = -1e6f, float beta = 1e6f){
         if (depth==0) return {{-1,-1,-1,-1},cur.rating()};
-        valid_move choice = {-1,-1,-1,-1};
-        float best_rating = -999.0f*cur.turn;
+        float best_rating = -1e6f*cur.turn;
         vector<valid_move>mvs = cur.get_all_moves(cur.turn);
         if (mvs.empty()){
             return {{-1, -1, -1, -1}, cur.is_check(cur.turn) ? (-999.0f * cur.turn) : 0.0f};
         }
-        if (side==1) sort(mvs.begin(),mvs.end(),comp_white);
-        if (side==2) sort(mvs.begin(),mvs.end(),comp_black);
+        valid_move choice = mvs[0];
+        if (cur.turn==1) sort(mvs.begin(),mvs.end(),comp_white);
+        else sort(mvs.begin(),mvs.end(),comp_black);
 
 
         for (valid_move&m:mvs){
