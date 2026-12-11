@@ -15,11 +15,6 @@ I was very surprised to see this thing plays a normal opening, maybe I am a geni
 - Clean chess notation input/output (`e2e4`, `g1f3`,..)
 - Single-header C++ (`cess_engine.hpp`), easy to install
 
-**What doesn't work:**
-- **No Castling** (comign soon)
-- **No En Passant** (wth is enpassant)
-- **No UCI syntax support yet** (coming soon)
-
 ---
 ### 1. Requirements
 - Any C++17 compiler (g++)
@@ -42,11 +37,11 @@ I was very surprised to see this thing plays a normal opening, maybe I am a geni
 ---
 
 ## Roadmap
-- [ ] Add castling and en passant
+- [x] Add castling and en passant
+- [x] UCI support for bot integration
 - [ ] Pawn promotion support
 - [ ] Quiescence search
 - [ ] Transposition Table to push depth 8+
-- [ ] UCI support for bot integration
 
 ---
 
