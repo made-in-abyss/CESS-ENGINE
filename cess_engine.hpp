@@ -26,14 +26,14 @@ inline vector<pair<int, int>> directional[7] = {
 };
 inline float weight[9][9] = {
     {},
-    {0.0f,  0.0f, 0.0f, 0.1f, 0.1f, 0.1f, 0.1f, 0.0f, 0.0f},
+    {0.0f,  -0.1f, 0.0f, 0.1f, 0.1f, 0.1f, 0.1f, 0.0f, -0.1f},
     {0.0f,  0.0f, 0.1f, 0.2f, 0.2f, 0.2f, 0.2f, 0.1f, 0.0f},
     {0.0f,  0.1f, 0.2f, 0.3f, 0.4f, 0.4f, 0.3f, 0.2f, 0.1f},
     {0.0f,  0.1f, 0.2f, 0.4f, 0.5f, 0.5f, 0.4f, 0.2f, 0.1f},
     {0.0f,  0.1f, 0.2f, 0.4f, 0.5f, 0.5f, 0.4f, 0.2f, 0.1f},
     {0.0f,  0.1f, 0.2f, 0.3f, 0.4f, 0.4f, 0.3f, 0.2f, 0.1f},
     {0.0f,  0.0f, 0.1f, 0.2f, 0.2f, 0.2f, 0.2f, 0.1f, 0.0f},
-    {0.0f,  0.0f, 0.0f, 0.1f, 0.1f, 0.1f, 0.1f, 0.0f, 0.0f}
+    {0.0f,  -0.1f, 0.0f, 0.1f, 0.1f, 0.1f, 0.1f, 0.0f, -0.1f}
 };
 inline float type_val[7] = {0.0f,200.0f, 70.0f,50.0f,30.f,30.0f,10.f};
 inline bool is_slide[7] = {false,  false,  true,   true,  true,    false,  false};
@@ -143,18 +143,25 @@ public:
                 int type = abs(s[i][j]);
                 if (s[i][j]>0){
                     if (type == 1)white_rating+=type_val[type]*(1.0f-weight[i][j]);
-                    else if (type == 6) white_rating+=type_val[type]*(1.0f+i/20 + weight[i][j]);
-                    else white_rating+=type_val[type]*(1.0f+weight[i][j]);
+                    else if (type == 6){
+                        if (i==8) white_rating+=70.0f;
+                        else white_rating+=type_val[type]*(1.0f+i/10 + weight[i][j]);
+                    }
+                    else white_rating+=type_val[type]*(1.0f+i/15+weight[i][j]);
                 }
                 else if (s[i][j]<0){
                     if (type == 1)black_rating+=type_val[type]*(1.0f-weight[i][j]);
-                    else if (type == 6) black_rating+=type_val[type]*(1.0f+(8-i+1)/20 + weight[i][j]);
-                    else black_rating+=type_val[type]*(1.0f+weight[i][j]);
+                    else if (type == 6){
+                        if (i==1) black_rating+=70.f;
+                        else black_rating+=type_val[type]*(1.0f+(8-i+1)/10 + weight[i][j]);
+
+                    }
+                    else black_rating+=type_val[type]*(1.0f+(8-i+1)/15+weight[i][j]);
                 }
             }
         }
-        if (is_check(-1)==true)white_rating+=10.0f;
-        if (is_check(1)==true)black_rating+=10.0f;
+        if (is_check(-1)==true)white_rating+=20.0f;
+        if (is_check(1)==true)black_rating+=20.0f;
         float sum = black_rating+white_rating;
         black_rating = black_rating/sum;
         white_rating = white_rating/sum;
